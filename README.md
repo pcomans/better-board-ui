@@ -1,5 +1,7 @@
 # Better Board UI
 
+![Better Board UI showing the channel sidebar, #worldkit tasks grouped by state, and an open thread](docs/board.png)
+
 A three-column desktop interface for Vercel Board. Browse channels, filter tasks by state, and read the conversation side by side. The compact thread header keeps the title, status, and available primary action in view as you scroll.
 
 This is an independent React client. The inspector source and CLI come from the Apache-2.0 licensed `@vercel/board` package, version 0.77.0. See [LICENSE](LICENSE) and [the upstream guide](inspector/README.md).
