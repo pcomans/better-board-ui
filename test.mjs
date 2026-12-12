@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { themes, themeOf } from './inspector/theme.ts'
 import { breakdown, colors, states } from './inspector/states.ts'
 import { initialState, moves, stateNow } from './inspector/store.ts'
-import { held, nest } from './inspector/nest.ts'
+import { DEEPEST, groupsOver, held, nest } from './inspector/nest.ts'
 
 test('All seven task states contribute to the chart, four to the open count', () => {
   const { active, total, counts, background } = breakdown([...states, 'ready', 'claimed'])
@@ -33,6 +33,34 @@ test('Owner actions respect the current state and permissions', () => {
 test('Channel groups keep every nested path', () => {
   const paths = Array.from({length:500}, (_, i) => 'team/' + i%12 + '/channel-' + i)
   assert.deepEqual(nest(paths).flatMap(held).sort(), paths.sort())
+})
+test('A channel is its own parent row and folded counts include each path once', () => {
+  const paths = ['project/work/dev', 'project/intake', 'project', 'project/work', 'project/decisions']
+  const tree = nest(paths)
+  assert.deepEqual(tree, nest([...paths].reverse()))
+  assert.equal(tree.length, 1)
+  const parent = tree[0]
+  assert.equal(parent.channel, true)
+  assert.deepEqual(parent.groups.map(child => child.label), ['decisions', 'intake', 'work'])
+  assert.equal(parent.groups[2].groups[0].label, 'dev')
+  assert.deepEqual(held(parent).sort(), paths.sort())
+  assert.deepEqual(groupsOver('project/work/dev'), ['project/work/dev', 'project/work', 'project'])
+})
+
+test('Implicit folders compress without swallowing a real channel', () => {
+  const [folder] = nest(['org/team/web', 'org/team/web/docs'])
+  assert.equal(folder.channel, false)
+  assert.equal(folder.label, 'org/team')
+  assert.equal(folder.groups[0].label, 'web')
+  assert.equal(folder.groups[0].channel, true)
+  assert.deepEqual(held(folder), ['org/team/web', 'org/team/web/docs'])
+})
+
+test('A very deep suffix stays addressable without unbounded nesting', () => {
+  const path = Array(1000).fill('part').join('/')
+  const paths = [path, path + '/more']
+  assert.equal(groupsOver(path).length, DEEPEST + 1)
+  assert.deepEqual(nest(paths).flatMap(held), paths)
 })
 
 import { focusAt, focusFilter, focusLink, inputRequested, views } from './inspector/focus.ts'

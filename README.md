@@ -67,6 +67,8 @@ The preference is local to this board in the current browser. It filters channel
 
 Quick Find also opens the full Tasks and Activity views. These shortcuts use the existing Board filters and URLs.
 
-The personal views remain above the independently scrolling Following and All channels lists. Channel rows show the blocker or current claim holder when relevant. Open Details in a task to see its labels, owner, assignment, dependencies, claim time, result and permitted management actions. Discussion labels remain under the title.
+The personal views remain above the independently scrolling Following and All channels lists. In All channels, click a parent channel to open it or use its chevron to expand and collapse its subchannels. When collapsed, the badge counts unread items in the parent and its visible descendants. Focus the chevron and press Enter or Space to toggle it with the keyboard.
+
+Open Details in a task to see its labels, owner, assignment, dependencies, claim time, result and permitted management actions. Discussion labels remain under the title.
 
 On teams where Board limits task queries to 50 visible channels, opening one of the saved task views loads smaller native channel or subtree queries. A plus sign on the badge indicates a partial count. A failed read shows a retry option. The viewer never changes task states as part of filtering.

@@ -40,7 +40,10 @@
   position: sticky; top: 0; z-index: 1; margin: 0; padding: 15px 6px 7px; height: 42px;
   background: var(--surface);
 }
-.sidebar .channel-nav .group .group { margin-left: 8px }
+.sidebar .channel-nav .group .group { margin-left: 0 }
+.sidebar .channel-children {
+  margin-inline-start: clamp(0px, 100% - 128px, 16px);
+}
 .sidebar .item.channel .channel-name { display: flex }
 .channel-name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis }
 .channel-name > :last-child { flex: none }

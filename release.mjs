@@ -9,7 +9,7 @@ const { packages } = await json('package-lock.json')
 const repo = 'https://github.com/pcomans/better-board-ui'
 const manifest = {
   name: 'better-board-ui',
-  version: '0.1.0',
+  version: '0.1.1',
   description: 'An independent three-column desktop UI for Vercel Board.',
   license: 'Apache-2.0',
   repository: { type: 'git', url: 'git+' + repo + '.git' },

@@ -10,7 +10,7 @@ import { JUMP_KEYS } from './jump.tsx'
 import { Avatar } from './message.tsx'
 import { SlackMark, slackOf } from './mirror.tsx'
 import { inboxAt, Link, navigate, useLocation, useNow, type Page, type Route } from './nav.tsx'
-import { groupOf, groupsOver, held, nest, type Group } from './nest.ts'
+import { groupsOver, held, nest, type Group } from './nest.ts'
 import { mirrorOf, tasks, unreadIn, type State } from './store.ts'
 import { ContextMenuArea, MenuItem } from './ui.tsx'
 import { boardWords, shownName } from './words.ts'
@@ -25,11 +25,9 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
   const here = state.discovery?.url ?? location.host
   const folded = useFolded(here)
   // Keep nested paths in the same collapsible directory as top-level channels.
-  const directory = useMemo(() => {
-    const tree = nest(Object.keys(state.channels))
-    const loose = tree[0]?.path === '' ? tree.shift() : undefined
-    return {path: '', label: 'All channels', channels: loose?.channels ?? [], groups: tree}
-  }, [state.channels])
+  const directory = useMemo<Group>(() => ({
+    path: '', label: 'All channels', channel: false, groups: nest(Object.keys(state.channels)),
+  }), [state.channels])
   const active = current.view === 'channel' ? current.channel : null
   const followed = Object.keys(state.inbox.follows ?? {}).filter(k => k.startsWith('#') && state.channels[k.slice(1)]).map(k => k.slice(1)).sort()
   const activeInFollowing = !!active && followed.includes(active) && !folded.includes('@followed')
@@ -47,57 +45,76 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
   const where = boardWords(state.discovery)
   const [adding, setAdding] = useState(false)
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => toast(`Copied ${text}`))
-  const row = (path: string, following: boolean) => {
-    const news = waits(path)
+  const row = ({ path, label, groups }: Group, following: boolean, shut: boolean, news: number) => {
     const mirror = mirrorOf(state, path)
     const selected = path === active && following === activeInFollowing
-    const name = following ? path : path.slice(path.lastIndexOf('/') + 1)
-    const letters = Array.from(name)
+    const letters = Array.from(label)
+    const toggle = (shut ? 'Expand' : 'Collapse') + ' subchannels of #' + path
     return (
-      <div key={path}>
-        <ContextMenuArea
-          menu={
-            <>
-              <MenuItem onClick={() => copy(path)}>Copy name</MenuItem>
-              <MenuItem onClick={() => copy(`vb read ${path}`)}>Copy vb read command</MenuItem>
-            </>
-          }
-        >
-          <div className={`item channel${news > 0 ? ' unread' : ''}`} data-current={selected || undefined}>
-            <Link to={`/c/${path}`} className="link" current={selected} title={path}>
-              <span className="hash">#</span>
-              <span className="name channel-name">
-                <span>{letters.slice(0, -5).join('')}</span><span>{letters.slice(-5).join('')}</span>
+      <ContextMenuArea
+        menu={
+          <>
+            <MenuItem onClick={() => copy(path)}>Copy name</MenuItem>
+            <MenuItem onClick={() => copy(`vb read ${path}`)}>Copy vb read command</MenuItem>
+          </>
+        }
+      >
+        <div className={`item channel${news > 0 ? ' unread' : ''}`} data-current={selected || undefined}>
+          <Link to={`/c/${path}`} className="link" current={selected} title={path} label={'#' + path}>
+            <span className="hash">#</span>
+            <span className="name channel-name">
+              <span>{letters.slice(0, -5).join('')}</span><span>{letters.slice(-5).join('')}</span>
+            </span>
+            {mirror?.state === 'active' && (
+              <span className="mirrored" title={`Mirrored in ${slackOf(mirror)}`}>
+                <SlackMark size={11} />
               </span>
-              {mirror?.state === 'active' && (
-                <span className="mirrored" title={`Mirrored in ${slackOf(mirror)}`}>
-                  <SlackMark size={11} />
-                </span>
-              )}
-            </Link>
-            {news > 0 && (
-              <Badge title={`${news} unread in your inbox`}>
-                {news}
-              </Badge>
             )}
-          </div>
-        </ContextMenuArea>
-      </div>
+          </Link>
+          {news > 0 && (
+            <Badge title={`${news} unread in your inbox`}>
+              {news}
+            </Badge>
+          )}
+          {groups.length > 0 && (
+            <button
+              className="fold"
+              type="button"
+              aria-expanded={!shut}
+              aria-label={toggle}
+              title={toggle}
+              // Keep Space on the button instead of triggering type-to-focus.
+              onKeyDown={event => { if (event.key === ' ') event.stopPropagation() }}
+              onClick={() => fold(here, [path], !shut)}
+            >
+              {shut ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            </button>
+          )}
+        </div>
+      </ContextMenuArea>
     )
   }
-  /**
-   * A group of channels under its name, which folds it: its channels, then the groups under it, each
-   * drawn the same way a step in. Folded, it says what the rows under it would: how much is unread
-   * there, or else how many channels it holds, and that you're in one of them.
-   */
-  const group = (one: Group): ReactNode => {
-    const under = held(one)
-    const shut = under.length > 0 && folded.includes(one.path)
-    const news = shut ? under.reduce((sum, path) => sum + waits(path), 0) : 0
+  const group = (one: Group, following = false): ReactNode => {
+    const shut = one.groups.length > 0 && folded.includes(one.path)
+    const under = shut ? held(one) : []
+    const news = shut ? under.reduce((sum, path) => sum + waits(path), 0) : waits(one.path)
+    const children = !shut && one.groups.length > 0 && (
+      <div className={one.path && one.path !== '@followed' ? 'channel-children' : undefined}>
+        {one.groups.map(child => group(child, one.path === '@followed'))}
+      </div>
+    )
+    if (one.channel) {
+      return (
+        <div key={one.path}>
+          {row(one, following, shut, news)}
+          {children}
+        </div>
+      )
+    }
     return (
       <section key={one.path} className="group">
         <h2>
-          {under.length > 0 ? (
+          {one.groups.length > 0 ? (
             <button
               type="button"
               className={`group-name${news > 0 ? ' unread' : ''}`}
@@ -129,9 +146,8 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
           )}
         </h2>
         {/* A channel is listed where it was made: the groups you folded over it open for it. */}
-        {one.path === '' && adding && <NewChannel onDone={() => setAdding(false)} onMade={(path) => fold(here, ['', ...groupsOver(groupOf(path))], false)} />}
-        {!shut && one.channels.map(path => row(path, one.path === '@followed'))}
-        {!shut && one.groups.map(group)}
+        {one.path === '' && adding && <NewChannel onDone={() => setAdding(false)} onMade={(path) => fold(here, ['', ...groupsOver(path).slice(1)], false)} />}
+        {children}
       </section>
     )
   }
@@ -176,7 +192,10 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
         ))}
       </nav>
       <div className="channel-nav" ref={channels}>
-        {followed.length > 0 && <div className="following">{group({path: '@followed', label:'Following', channels:followed, groups:[]})}</div>}
+        {followed.length > 0 && <div className="following">{group({
+          path: '@followed', label: 'Following', channel: false,
+          groups: followed.map(path => ({ path, label: path, channel: true, groups: [] })),
+        })}</div>}
         <div className="sidebar-scroll">{group(directory)}</div>
       </div>
       <div className="sidebar-foot">

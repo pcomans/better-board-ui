@@ -110,7 +110,7 @@ export function here(changes: { thread?: string | null; filter?: Filter; params?
   return `${current()}${query ? `?${query}` : ''}`
 }
 
-export function Link(props: { to: string; className?: string; current?: boolean; title?: string; children: ReactNode }) {
+export function Link(props: { to: string; className?: string; current?: boolean; title?: string; label?: string; children: ReactNode }) {
   const navigatedAt = useRef(0)
   const plain = (event: React.MouseEvent | React.PointerEvent) =>
     event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
@@ -119,6 +119,7 @@ export function Link(props: { to: string; className?: string; current?: boolean;
       href={address(props.to)}
       className={props.className}
       title={props.title}
+      aria-label={props.label}
       aria-current={props.current ? 'page' : undefined}
       onPointerDown={(event) => {
         if (event.pointerType !== 'mouse' || !plain(event)) return
