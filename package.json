@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "pack:cli": "node release.mjs",
     "start": "npm run build && node .build/dist/cli.mjs inspect --no-open",
     "check": "tsc --noEmit",
     "demo": "npm run build && node .build/dist/cli.mjs serve --dir .build/demo --no-open --port 4851",

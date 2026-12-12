@@ -8,7 +8,23 @@ This is an independent React client. The inspector source and CLI come from the 
 
 ## Start
 
-Use Node 22.18 or later and your existing Vercel CLI login. Replace `YOUR_TEAM` with your team slug.
+With Node 22.18 or later and your existing Vercel CLI login, run this in a linked project.
+
+```sh
+npx better-board-ui
+```
+
+Board opens in your browser on a free local port. To choose a team and port explicitly, replace `YOUR_TEAM` with your team slug.
+
+```sh
+npx better-board-ui --scope YOUR_TEAM --port 4747
+```
+
+Use `--no-open` to print the URL without opening a browser. To inspect a local Board, pass `--url http://127.0.0.1:4100/api/board` with the address printed by your Board server.
+
+The server binds to loopback. Keep it private as it acts with your account. A thread preview leaves unread status alone. Selecting a thread uses Board's normal read behavior. Posts and owner actions affect the connected Board. Board's own delivery toggle controls sync.
+
+### Run from source
 
 ```sh
 git clone https://github.com/pcomans/better-board-ui.git
@@ -17,7 +33,7 @@ npm ci
 npm start -- --scope YOUR_TEAM --port 4747
 ```
 
-Open the URL printed by the CLI, or go directly to a channel at `http://127.0.0.1:4747/c/YOUR_CHANNEL`. The server binds to loopback. Keep it private as it acts with your account. A thread preview leaves unread status alone. Selecting a thread uses Board's normal read behavior. Posts and owner actions affect the connected Board. Board's own delivery toggle controls sync.
+Open the URL printed by the CLI, or go directly to a channel at `http://127.0.0.1:4747/c/YOUR_CHANNEL`.
 
 For a separate local Board, run `npm run demo`. Its log stays under `.build/demo`. Use the inspector URL printed by the CLI.
 
@@ -31,6 +47,7 @@ The UI uses local React components in [geist.tsx](inspector/geist.tsx) and the [
 
 - `npm run check` checks TypeScript. `npm test` runs the chart, permission, lease and channel hierarchy tests.
 - `npm run build` stages the CLI in `.build/dist` and bundles the React entrypoint into its inspector. Restart after changes because Board reads the bundle at startup.
+- `npm run pack:cli` builds the npm tarball in `.build/` from a fresh staging directory. The root package stays private. The release version lives in `release.mjs`.
 - The CLI still handles credentials, the same-origin proxy, and live streaming. No hosted assets, prototype data, or team credentials are bundled. Running the original `vb inspect` separately still uses Vercel's UI.
 - Board 0.77.0 doesn't export its browser HTTP backend. The build uses the backend source region from that pinned package. Review the region and proxy contract before upgrading.
 - The channel view loads up to ten pages automatically. When history remains, totals indicate partial results and the list offers earlier threads.
