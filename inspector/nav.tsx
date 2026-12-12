@@ -39,12 +39,20 @@ export function navigate(to: string, replace = false) {
 
 let pointings = 0
 
+type ThreadDestination = { channel: string; thread: string; message?: string }
+
+function threadPath({ channel, thread, message }: ThreadDestination) {
+  const query = new URLSearchParams({ thread })
+  if (message) query.set('message', message)
+  return `/c/${channel}?${query}`
+}
+
 /**
  * Opens a thread at one of its messages (`?thread=812&message=815`), which its pane scrolls to
  * and marks. Pointing at the message the URL already points at marks it again.
  */
 export function pointAt(thread: string, channel: string, message: string) {
-  const to = `/c/${channel}?thread=${thread}&message=${message}`
+  const to = threadPath({ channel, thread, message })
   const state = { pointed: ++pointings }
   if (to === current() + location.search) history.replaceState(state, '', address(to))
   else history.pushState(state, '', address(to))
@@ -110,13 +118,18 @@ export function here(changes: { thread?: string | null; filter?: Filter; params?
   return `${current()}${query ? `?${query}` : ''}`
 }
 
-export function Link(props: { to: string; className?: string; current?: boolean; title?: string; label?: string; children: ReactNode }) {
+export function Link(props: { to: string | ThreadDestination; className?: string; current?: boolean; title?: string; label?: string; children: ReactNode }) {
   const navigatedAt = useRef(0)
+  const { to } = props
+  const path = typeof to === 'string' ? to : threadPath(to)
+  const open = () => typeof to !== 'string' && to.message
+    ? pointAt(to.thread, to.channel, to.message)
+    : navigate(path)
   const plain = (event: React.MouseEvent | React.PointerEvent) =>
     event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
   return (
     <a
-      href={address(props.to)}
+      href={address(path)}
       className={props.className}
       title={props.title}
       aria-label={props.label}
@@ -124,12 +137,12 @@ export function Link(props: { to: string; className?: string; current?: boolean;
       onPointerDown={(event) => {
         if (event.pointerType !== 'mouse' || !plain(event)) return
         navigatedAt.current = Date.now()
-        navigate(props.to)
+        open()
       }}
       onClick={(event) => {
         if (!plain(event)) return
         event.preventDefault()
-        if (Date.now() - navigatedAt.current > 500) navigate(props.to)
+        if (Date.now() - navigatedAt.current > 500) open()
       }}
     >
       {props.children}

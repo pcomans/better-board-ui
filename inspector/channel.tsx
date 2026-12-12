@@ -90,9 +90,11 @@ export function Channel(props: {
     visible.find(r => r.root.id === preview)?.root.id ?? first ?? null)
   useEffect(() => { if (selected) setPreview(selected) }, [selected])
   useEffect(() => { if (list.current) list.current.scrollTop = 0 }, [key, kind, status])
+  // A deep link may only appear in the list after an older page arrives.
+  const threadListed = !!thread && visible.some(row => row.root.id === thread)
   useEffect(() => {
-    if (thread) list.current?.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
-  }, [thread, loading])
+    if (threadListed) list.current?.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+  }, [thread, threadListed, loading])
 
   return <>
     <section className="sheet">

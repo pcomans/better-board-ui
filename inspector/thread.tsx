@@ -1,5 +1,5 @@
 // Modified for the desktop Board inspector.
-import { ListTodo, X } from 'lucide-react'
+import { ArrowUpRight, ListTodo, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MessageView, SyncedView } from '@vercel/board'
 import * as board from './board.ts'
@@ -8,7 +8,7 @@ import { Composer } from './composer.tsx'
 import { Feed } from './feed.tsx'
 import { FollowToggle } from './inbox.tsx'
 import { Divider, Messages, Pendings, type RowOptions } from './message.tsx'
-import { here, navigate, type Where } from './nav.tsx'
+import { here, Link, navigate, type Where } from './nav.tsx'
 import { arriving, isTask, lastOwn, lookedAt, mentionables, namesOf, newFromFor, profilesOf, thread as threadOf, threadItem, threadSchedules, typingLine, type State, type Viewer } from './store.ts'
 import { actorFor, TaskCard, taskIds } from './task.tsx'
 import { Ask, Header, nativeMenu, type KnownLabels } from './ui.tsx'
@@ -124,6 +124,17 @@ export function ThreadPane(props: { preview?: boolean; id: string; target: Where
     <Header lead={t && <button className="compact-title" title={title} onClick={() => {
       heading.current?.closest('.feed')?.scrollTo({ top: 0 })
     }}>{title}</button>} title={t ? '#'+t.root.channel : 'Thread'} meta={t ? `/  ${isTask(t.root) ? 'Task' : 'Discussion'}${props.one ? ` · ${props.one.why}` : ''}` : undefined}>
+      {props.one && t && (
+        <Link
+          className="tool open-in-channel"
+          to={{ channel: t.root.channel, thread: t.root.id, message: props.target?.id }}
+          label="Open in channel"
+          title={`Open this thread in #${t.root.channel}`}
+        >
+          <span>Open in channel</span>
+          <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      )}
       {t && !isTask(t.root) && !t.root.deleted && viewer.may('label', t.root.channel) && (
         <Ask
           label={<ListTodo size={15} strokeWidth={1.75} />}

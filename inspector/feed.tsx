@@ -1,5 +1,6 @@
 // Modified for the desktop Board inspector.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown } from 'lucide-react'
 import { useToasts } from './chrome.ts'
 
 // --- the scrolling list --------------------------------------------------------------
@@ -33,6 +34,13 @@ export function Feed(props: {
   const lastSeen = useRef(props.last)
   const wasLoading = useRef(props.loading)
   const [behind, setBehind] = useState(false)
+  const [canJump, setCanJump] = useState(false)
+  const measure = (el: HTMLDivElement) => {
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+    if (props.startAtTop) setCanJump(!nearBottom)
+    if (nearBottom) setBehind(false)
+    return nearBottom
+  }
   /** The target, while you haven't scrolled: how far from the top it sits, once it's there. */
   const held = useRef<{ id: string; top: number | null } | null>(null)
 
@@ -66,6 +74,7 @@ export function Feed(props: {
     release()
     el.scrollTop = el.scrollHeight
     pinned.current = true
+    setCanJump(false)
     setBehind(false)
   }
 
@@ -103,14 +112,15 @@ export function Feed(props: {
   // Reactions, edits, and images change heights without changing the list.
   useEffect(() => {
     const observer = new ResizeObserver(() => {
-      if (hold()) return
-      if (pinned.current && !restore.current) ref.current!.scrollTop = ref.current!.scrollHeight
+      const el = ref.current!
+      if (!hold() && pinned.current && !restore.current) el.scrollTop = el.scrollHeight
+      measure(el)
     })
     observer.observe(content.current!)
     // And the list itself: what sits above a thread comes and goes.
     observer.observe(ref.current!)
     return () => observer.disconnect()
-  }, [])
+  }, [props.startAtTop])
 
   return (
     <div className={'feed-wrap' + (props.startAtTop ? ' reader' : '')}>
@@ -123,8 +133,7 @@ export function Feed(props: {
         onPointerDown={release}
         onScroll={() => {
           const el = ref.current!
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
-          if (pinned.current) setBehind(false)
+          pinned.current = measure(el)
           if (el.scrollTop < 240 && props.older && !loading.current && !done.current) {
             loading.current = true
             const before = first.current
@@ -142,7 +151,18 @@ export function Feed(props: {
       >
         <div ref={content}>{props.children}</div>
       </div>
-      {behind && (
+      {props.startAtTop ? canJump && (
+        <button
+          type="button"
+          className="jump"
+          title="Jump to latest message"
+          onKeyDown={event => { if (event.key === ' ') event.stopPropagation() }}
+          onClick={toBottom}
+        >
+          <ArrowDown size={14} aria-hidden="true" />
+          {behind ? 'New messages' : 'Latest'}
+        </button>
+      ) : behind && (
         <button className="jump" onClick={toBottom}>
           New messages ↓
         </button>

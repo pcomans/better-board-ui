@@ -119,6 +119,12 @@
 .reader:has(.status-line) { --toolbar: 76px }
 .reader .feed { padding: 0 0 16px; scroll-padding-top: var(--toolbar) }
 .reader .feed > div { margin-top: 0; min-width: 0; width: 100% }
+.reader .jump {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  height: 32px; padding: 0 12px; border-radius: 999px; border-color: var(--hairline);
+  font-size: 13px; font-weight: 500; box-shadow: var(--ds-shadow-menu);
+}
+.reader .jump:hover { background: var(--shade); border-color: var(--control) }
 .thread-heading { padding: var(--top) var(--read) 0 }
 .thread-labels { padding-inline: var(--read) }
 .thread-bar {
@@ -127,6 +133,10 @@
 }
 .reader .header { padding: 0; height: 40px; border: 0; gap: 8px; color: var(--muted) }
 .reader .header .title { color: inherit; font-size: 13px; font-weight: 500; letter-spacing: inherit; max-width: 55% }
+.open-in-channel { flex: none; font-size: 12px; font-weight: 500; border-radius: 6px }
+@container (max-width: 480px) {
+  .open-in-channel span { display: none }
+}
 .compact-title, .compact-channel { display: none }
 .compact-title, .compact-channel, .claim-holder {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
