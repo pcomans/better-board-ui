@@ -30,10 +30,19 @@
 }
 .quick kbd { margin-left: auto; font-size: 11px }
 .quick:hover { border-color: var(--strong-border) }
-.personal-views, .following, .sidebar-scroll { padding-inline: 12px }
+.personal-views, .pinned-threads, .following, .sidebar-scroll { padding-inline: 12px }
 .personal-views { flex: none }
 .channel-nav { flex: 1; min-height: 0; display: flex; flex-direction: column }
-.following { flex: none; max-height: 46%; overflow-y: auto }
+.following, .pinned-threads { flex: none; max-height: 46%; overflow-y: auto }
+.pinned-threads:has(+ .following), .pinned-threads + .following { max-height: 33% }
+.sidebar .pinned-row { position: relative }
+.sidebar .pinned-row[data-current] { background: var(--shade-hover); font-weight: 500 }
+.pinned-link { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0 }
+.pinned-link svg { flex: none; margin-top: 3px; color: var(--muted) }
+.pinned-link small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; font-weight: 400 }
+.pinned-row .tool { position: absolute; right: 2px; top: 3px; background: var(--surface) }
+.pinned-row:not(:hover,:focus-within) .tool { opacity: 0; pointer-events: none }
+.pinned-row:is(:hover,:focus-within) .pinned-link { padding-right: 24px }
 .sidebar-scroll { padding-block: 0 10px }
 .sidebar .channel-nav > div { scroll-padding-top: 43px }
 .sidebar .channel-nav > div > .group > h2 {
@@ -104,6 +113,7 @@
 .thread-link { display: grid; grid-template-columns: 16px minmax(0,1fr); align-items: start; gap: 8px; padding: 8px; border-radius: 8px; margin: 1px 0 }
 .thread-link[aria-current] { background: var(--shade-hover); color: var(--bright) }
 .thread-link svg { margin-top: 3px }
+.thread-link .row-pin { margin: 0 5px 0 0; vertical-align: -1px; color: var(--muted) }
 .thread-link strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 450; overflow-wrap: anywhere }
 .thread-link.unread strong { font-weight: 600 }
 .thread-link small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
@@ -132,7 +142,13 @@
   padding-inline: var(--read);
 }
 .reader .header { padding: 0; height: 40px; border: 0; gap: 8px; color: var(--muted) }
-.reader .header .title { color: inherit; font-size: 13px; font-weight: 500; letter-spacing: inherit; max-width: 55% }
+.message:not(.active) .actions:not(:focus-within) { opacity: 0; pointer-events: none }
+.reader .header .title { color: inherit; font-size: 13px; font-weight: 500; letter-spacing: inherit; max-width: 55%; overflow: hidden; text-overflow: ellipsis }
+.thread-pin { font-size: 12px; font-weight: 500; gap: 5px }
+@container (max-width: 580px) {
+  .thread-pin span { display: none }
+  .reader .header { gap: 4px }
+}
 .open-in-channel { flex: none; font-size: 12px; font-weight: 500; border-radius: 6px }
 @container (max-width: 480px) {
   .open-in-channel span { display: none }
@@ -187,7 +203,7 @@
   .connection { margin-left: 12px }
   .quick kbd, .sidebar .settings span { display: none }
   .sidebar .item { font-size: 13px; padding-inline: 4px }
-  .personal-views, .following, .sidebar-scroll { padding-inline: 8px }
+  .personal-views, .pinned-threads, .following, .sidebar-scroll { padding-inline: 8px }
 }
 @container (max-width: 360px) {
   .channel-top { padding-inline: 12px }

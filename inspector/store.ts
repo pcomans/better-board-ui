@@ -71,7 +71,10 @@ export type Inbox = Kept & {
 
 export const emptyInbox: Inbox = { reader: null, items: {}, gone: {}, cursor: null, unseen: null, counted: 0, older: {}, refused: null, follows: null }
 
+export type ThreadPin = { channel: string; thread: string }
+
 export type State = {
+  pins: readonly ThreadPin[]
   hiddenPrefixes: readonly string[]
   me: Me | null
   discovery: Discovery | null
@@ -112,6 +115,7 @@ export type State = {
 }
 
 export const initialState: State = {
+  pins: [],
   hiddenPrefixes: [],
   me: null,
   discovery: null,

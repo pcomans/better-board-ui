@@ -8,7 +8,8 @@ import remarkGfm from 'remark-gfm'
 import type { Attachment, MessageView, SchemaView } from '@vercel/board'
 import { BlockCard } from './blocks.tsx'
 import * as board from './board.ts'
-import { setEditing, toast, useEditing } from './chrome.ts'
+import { setEditing, useEditing } from './chrome.ts'
+import { copy, CopyItems, CopyMenu } from './copy.tsx'
 import { displayEmoji } from './emoji.ts'
 import { LOGOS } from './logos.ts'
 import { Ago } from './nav.tsx'
@@ -321,12 +322,6 @@ function Editor({ m }: { m: MessageView }) {
   )
 }
 
-const copy = (text: string, what: string) =>
-  navigator.clipboard.writeText(text).then(
-    () => toast(`Copied ${what}`),
-    () => toast(`Couldn't copy ${what}`),
-  )
-
 export function MessageRow({ m, options, continued = false }: { m: MessageView; options: RowOptions; continued?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -339,6 +334,7 @@ export function MessageRow({ m, options, continued = false }: { m: MessageView; 
   const toggle = (emoji: string) => void board.react(m.id, emoji, reacted(emoji))
   const replies = m.re === null ? options.summary?.(m) : undefined
   const thread = m.re ?? m.id
+  const destination = { channel: m.channel, thread, message: m.id }
   // A task's state is its `board.task` label too, which its line already says.
   const labels = options.labelsInHeading ? [] : Object.entries(m.labels).filter(([key]) => !(key.startsWith('board.') && m.task))
 
@@ -350,10 +346,10 @@ export function MessageRow({ m, options, continued = false }: { m: MessageView; 
       <MenuItem onClick={() => setLabelsOpen(true)}>Labels…</MenuItem>
       {/* A thread by its first message, or a reply by itself. */}
       <MenuItem onClick={() => void board.addToInbox(m.id)}>{m.re === null ? 'Add thread to inbox' : 'Add to inbox'}</MenuItem>
+      <MenuSeparator />
+      <CopyItems to={destination} />
       {m.text && <MenuItem onClick={() => void copy(m.text, 'text')}>Copy text</MenuItem>}
-      <MenuItem onClick={() => void copy(String(m.id), `#${m.id}`)} hint={`#${m.id}`}>
-        Copy id
-      </MenuItem>
+      <MenuItem onClick={() => void copy(m.id, 'message ID')}>Copy ID</MenuItem>
       {mine && (
         <>
           <MenuSeparator />
@@ -450,23 +446,26 @@ export function MessageRow({ m, options, continued = false }: { m: MessageView; 
             </button>
           )}
         </div>
-        {active && !m.deleted && (
+        {!editing && !m.deleted && (
           <div className="actions">
-            <button className="tool" title={`${reacted('thumbs_up') ? 'Remove' : 'React'} 👍`} onClick={() => toggle('thumbs_up')}>
-              👍
-            </button>
-            <EmojiPicker trigger={<SmilePlus size={15} strokeWidth={1.75} />} onPick={toggle} onOpenChange={setMenuOpen} />
-            {options.openThread && (
-              <button className="tool" title={m.re === null ? 'Reply in thread' : 'Open thread'} onClick={() => options.openThread!(thread)}>
-                <MessageSquare size={15} strokeWidth={1.75} />
+            {active && <>
+              <button className="tool" title={`${reacted('thumbs_up') ? 'Remove' : 'React'} 👍`} onClick={() => toggle('thumbs_up')}>
+                👍
               </button>
-            )}
-            <button className="tool" title="Labels" onClick={() => setLabelsOpen(true)}>
-              <Tag size={15} strokeWidth={1.75} />
-            </button>
-            <Menu trigger={<Ellipsis size={15} strokeWidth={1.75} />} title="More" onOpenChange={setMenuOpen}>
+              <EmojiPicker trigger={<SmilePlus size={15} strokeWidth={1.75} />} onPick={toggle} onOpenChange={setMenuOpen} />
+              {options.openThread && (
+                <button className="tool" title={m.re === null ? 'Reply in thread' : 'Open thread'} onClick={() => options.openThread!(thread)}>
+                  <MessageSquare size={15} strokeWidth={1.75} />
+                </button>
+              )}
+              <button className="tool" title="Labels" onClick={() => setLabelsOpen(true)}>
+                <Tag size={15} strokeWidth={1.75} />
+              </button>
+            </>}
+            <CopyMenu to={destination} onOpenChange={setMenuOpen} />
+            {active && <Menu trigger={<Ellipsis size={15} strokeWidth={1.75} />} title="More" onOpenChange={setMenuOpen}>
               {items}
-            </Menu>
+            </Menu>}
           </div>
         )}
         <Panel title="Labels" open={labelsOpen} onOpenChange={setLabelsOpen} anchor={row}>

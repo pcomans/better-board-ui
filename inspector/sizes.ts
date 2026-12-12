@@ -1,45 +1,34 @@
 // Modified for the desktop Board inspector.
 import { useRef, useState } from 'react'
+import { preference, savePreference } from './preferences.ts'
 
 // The sizes you drag, remembered: the sidebar's width and whether it's put away, and the width of the
 // thread beside a view.
 
-function stored(key: string, fallback: number): number {
-  try {
-    const value = Number(localStorage.getItem(key))
-    return Number.isFinite(value) && value > 0 ? value : fallback
-  } catch {
-    return fallback
-  }
-}
-function remember(key: string, value: number | string) {
-  try {
-    localStorage.setItem(key, String(value))
-  } catch {}
+function widthOf(raw: string): number {
+  const value = Number(raw)
+  if (!Number.isFinite(value) || value <= 0) throw Error('Invalid stored width')
+  return value
 }
 
 const SIDEBAR = { min: 180, max: 400, collapse: 150, key: 'board.sidebar-width', collapsedKey: 'board.sidebar-collapsed' }
 const PANE = { min: 320, key: 'board.pane-width' }
 
 export function useSidebar() {
-  const [width, setWidth] = useState(() => Math.min(SIDEBAR.max, Math.max(SIDEBAR.min, stored(SIDEBAR.key, Math.max(178, Math.min(innerWidth * .16, 227))))))
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(SIDEBAR.collapsedKey) === '1'
-    } catch {
-      return false
-    }
-  })
+  const [width, setWidth] = useState(() => Math.min(SIDEBAR.max, Math.max(SIDEBAR.min,
+    preference('sidebarWidth', SIDEBAR.key, widthOf) ?? Math.min(innerWidth * .16, 227))))
+  const [collapsed, setCollapsed] = useState(() =>
+    preference('sidebarCollapsed', SIDEBAR.collapsedKey, raw => raw === '1') ?? false)
   // The release reads the latest position, which may not have rendered yet.
   const [dragging, setDragging] = useState<number | null>(null)
   const latest = useRef<number | null>(null)
   const collapse = (value: boolean) => {
     setCollapsed(value)
-    remember(SIDEBAR.collapsedKey, value ? '1' : '0')
+    savePreference('sidebarCollapsed', SIDEBAR.collapsedKey, value)
   }
   const commit = (next: number) => {
     setWidth(next)
-    remember(SIDEBAR.key, next)
+    savePreference('sidebarWidth', SIDEBAR.key, next)
   }
   return {
     width: dragging ?? width,
@@ -66,12 +55,12 @@ export function useSidebar() {
 
 export function usePane() {
   const clamp = (value: number) => Math.min(Math.max(PANE.min, innerWidth * 0.7), Math.max(PANE.min, value))
-  const [width, setWidth] = useState(() => stored(PANE.key, Math.min(735, innerWidth * .46)))
+  const [width, setWidth] = useState(() => preference('paneWidth', PANE.key, widthOf) ?? Math.min(735, innerWidth * .46))
   const [dragging, setDragging] = useState<number | null>(null)
   const latest = useRef<number | null>(null)
   const commit = (next: number) => {
     setWidth(next)
-    remember(PANE.key, next)
+    savePreference('paneWidth', PANE.key, next)
   }
   return {
     width: clamp(dragging ?? width),

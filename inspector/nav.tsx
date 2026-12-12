@@ -1,6 +1,7 @@
 // Modified for the desktop Board inspector.
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { ago } from './words.ts'
+import { threadPath, type ThreadDestination } from './references.ts'
 
 // Navigation with the History API: no reloads. Links act on mouse down, like
 // native lists, and keep the browser's own behavior for new tabs. Every path
@@ -39,12 +40,8 @@ export function navigate(to: string, replace = false) {
 
 let pointings = 0
 
-type ThreadDestination = { channel: string; thread: string; message?: string }
-
-function threadPath({ channel, thread, message }: ThreadDestination) {
-  const query = new URLSearchParams({ thread })
-  if (message) query.set('message', message)
-  return `/c/${channel}?${query}`
+export function threadLink(to: ThreadDestination) {
+  return new URL(address(threadPath(to)), location.origin).href
 }
 
 /**

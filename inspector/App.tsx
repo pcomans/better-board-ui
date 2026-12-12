@@ -65,7 +65,7 @@ export function App({ team, base = '', shared = false }: { team: Board; base?: s
   // On a handle its visitors share, the page reads nothing until you've named who you post as.
   const [naming, setNaming] = useState(board.needsName)
   // Mentions of you notify from the first live event on.
-  useEffect(board.syncPrefixes, [])
+  useEffect(board.syncPreferences, [])
   useEffect(() => notifyMentions(), [])
   // A global unread total cannot tell us how many belong to visible channels.
   const unreadCursor = state.inbox.older.unread

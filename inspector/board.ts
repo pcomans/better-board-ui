@@ -27,6 +27,7 @@ import {
 } from '@vercel/board'
 import { compileAccess } from '@vercel/board/access'
 import { toast } from './chrome.ts'
+import { preference, preferenceKey, savePins, savePreference } from './preferences.ts'
 import { listing } from './listing.ts'
 import * as store from './store.ts'
 import { refusal, said } from './words.ts'
@@ -166,6 +167,30 @@ export function getState(): store.State {
   return snapshot
 }
 
+let pinKey = ''
+function parsePins(raw: string | null): store.ThreadPin[] {
+  try {
+    const data = JSON.parse(raw ?? '[]')
+    if (Array.isArray(data)) return data.filter(p => typeof p?.channel === 'string' && typeof p.thread === 'string')
+  } catch { /* Ignore a malformed browser preference. */ }
+  return []
+}
+
+export function pinThread({ thread, channel }: store.ThreadPin, on: boolean) {
+  const pin = { thread, channel }
+  // Always edit the complete list, including temporarily hidden channels.
+  const rest = state.pins.filter(p => p.thread !== thread)
+  const pins = on ? [pin, ...rest] : rest
+  set(s => ({ ...s, pins }))
+  savePins(pinKey, pins, pin, on)
+}
+
+// Titles stay on Board. Looking one up never opens or marks the thread read.
+export async function pinRoot({ thread, channel }: store.ThreadPin) {
+  const { message } = await team.thread(thread, { limit: 1 })
+  if (message.channel === channel && message.id === thread) set(s => store.merge(s, [message]))
+}
+
 let prefixKey = ''
 export const channelHidden = (channel: string) => hidden(channel, state.hiddenPrefixes)
 export const threadHidden = (id: string) => !!state.messages[id] && channelHidden(state.messages[id].channel)
@@ -174,18 +199,18 @@ export const matchingChannels = (prefixes: readonly string[]) => Object.keys(sta
 export function savePrefixes(prefixes: readonly string[]) {
   const next = normalizePrefixes(prefixes)
   set(s => ({ ...s, hiddenPrefixes: next }))
-  try { localStorage.setItem(prefixKey, JSON.stringify(next)) }
-  catch { toast('Channel filters will only last until this page reloads.') }
+  savePreference('hiddenPrefixes', prefixKey, next)
 }
 
 function readPrefixes(discovery: store.State['discovery']) {
   prefixKey = 'board.hiddenPrefixes:' + (discovery?.url ?? location.host)
-  try { return prefixesFrom(localStorage.getItem(prefixKey)) } catch { return [] }
+  return preference('hiddenPrefixes', prefixKey, prefixesFrom) ?? []
 }
 
-export function syncPrefixes() {
+export function syncPreferences() {
   const sync = (event: StorageEvent) => {
-    if (event.key === prefixKey || event.key === null) set(s => ({ ...s, hiddenPrefixes: prefixesFrom(event.newValue) }))
+    if (event.key === preferenceKey(pinKey)) set(s => ({ ...s, pins: parsePins(event.newValue) }))
+    if (event.key === preferenceKey(prefixKey) || event.key === null) set(s => ({ ...s, hiddenPrefixes: prefixesFrom(event.newValue) }))
   }
   window.addEventListener('storage', sync)
   return () => window.removeEventListener('storage', sync)
@@ -259,7 +284,9 @@ export async function boot() {
     // You as no profile, asked beside the rest where the handle is a profile you picked.
     shared || team === yourself || team === given ? null : yourself.me(),
   ])
-  set((s) => ({ ...s, me, discovery, hiddenPrefixes: readPrefixes(discovery), channels: Object.fromEntries(channels.map((c) => [c.path, c])) }))
+  pinKey = 'board.pins:' + JSON.stringify([discovery?.url ?? location.host, me.principal])
+  const pins = preference('pins', pinKey, parsePins) ?? []
+  set((s) => ({ ...s, me, discovery, pins, hiddenPrefixes: readPrefixes(discovery), channels: Object.fromEntries(channels.map((c) => [c.path, c])) }))
   // The handle the page was given may be a profile already: who it is says so.
   person = shared ? null : (unprofiled ?? (me.profile === null ? me : await yourself.me()))
   void openInbox()

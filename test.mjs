@@ -1,10 +1,85 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { preferences } from './preferences.mjs'
 import assert from 'node:assert/strict'
 import { themes, themeOf } from './inspector/theme.ts'
 import { breakdown, colors, states } from './inspector/states.ts'
 import { initialState, moves, stateNow } from './inspector/store.ts'
 import { DEEPEST, groupsOver, held, nest } from './inspector/nest.ts'
+import { boardReference, threadPath } from './inspector/references.ts'
+
+test('Thread and message links open their channel without inbox or filter parameters', () => {
+  const thread = { channel: 'design/reviews', thread: 'msg_abc_1' }
+  const root = { ...thread, message: thread.thread }
+  const reply = { ...thread, message: 'msg_xyz_2' }
+  assert.equal(threadPath(thread), '/c/design/reviews?thread=msg_abc_1')
+  assert.equal(threadPath(root), '/c/design/reviews?thread=msg_abc_1&message=msg_abc_1')
+  assert.equal(threadPath(reply), '/c/design/reviews?thread=msg_abc_1&message=msg_xyz_2')
+  assert.equal(boardReference(thread), '#design/reviews · thread msg_abc_1')
+  assert.equal(boardReference(root), '#design/reviews · message msg_abc_1')
+  assert.equal(boardReference(reply), '#design/reviews · message msg_xyz_2')
+})
+
+async function preferenceDirectory(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'better-board-preferences-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  return dir
+}
+
+test('Different inspectors share a file only for the same Board and principal', async t => {
+  const dir = await preferenceDirectory(t)
+  const first = preferences('board-a', 'user', dir)
+  const second = preferences('board-a', 'user', dir)
+  await Promise.all([
+    first.update({ theme: 'dark', sidebarWidth: 195, sidebarCollapsed: false }),
+    second.update({ hiddenPrefixes: ['test-'], paneWidth: 410, folded: ['demo'] }),
+  ])
+  // Reopening a port with old browser values must not overwrite newer choices.
+  await second.update({ theme: 'light', folded: [], sidebarCollapsed: true }, true)
+  assert.deepEqual(await first.load(), {
+    theme: 'dark', sidebarWidth: 195, sidebarCollapsed: false, hiddenPrefixes: ['test-'], paneWidth: 410, folded: ['demo'],
+  })
+  assert.deepEqual(await preferences('board-b', 'user', dir).load(), {})
+  assert.deepEqual(await preferences('board-a', 'other', dir).load(), {})
+  assert.deepEqual(await readdir(dir), [first.scope + '.json'])
+  if (process.platform !== 'win32') assert.equal((await stat(join(dir, first.scope + '.json'))).mode & 0o777, 0o600)
+})
+
+test('Preferences accept only display settings and leave malformed files intact', async t => {
+  const dir = await preferenceDirectory(t)
+  const store = preferences('demo', 'user', dir)
+  for (const patch of [{ draft: 'private' }, { token: 'private' }, { theme: 'orange' }, { folded: [3] },
+    { sidebarWidth: -10 }, { sidebarCollapsed: 1 }, { hiddenPrefixes: 'test-' }]) {
+    await assert.rejects(store.update(patch), /Invalid preferences/)
+  }
+  const path = join(dir, store.scope + '.json')
+  await writeFile(path, 'broken')
+  await assert.rejects(store.update({ theme: 'system' }))
+  assert.equal(readFileSync(path, 'utf8'), 'broken')
+})
+
+test('Pin changes from two ports merge by thread and never store message content', async t => {
+  const dir = await preferenceDirectory(t)
+  const first = preferences('project', 'owner', dir)
+  const second = preferences('project', 'owner', dir)
+  const a = { channel: 'team/work', thread: 'msg_a_1' }
+  const b = { channel: 'team', thread: '24' }
+  await first.update({ theme: 'dark' })
+  await Promise.all([first.update({ pin: a, on: true }), second.update({ pin: b, on: true })])
+  await first.update({ pin: a, on: true })
+  assert.deepEqual(await second.load(), { theme: 'dark', pins: [a, b] })
+  await second.update({ pin: a, on: false })
+  await first.update({ pins: [a] }, true)
+  assert.deepEqual(await first.load(), { theme: 'dark', pins: [b] })
+  assert.deepEqual(await preferences('project', 'other', dir).load(), {})
+  for (const pin of [null, { ...a, title: 'private' }, { ...a, channel: '../other' }, { ...a, thread: '' }]) {
+    await assert.rejects(first.update({ pin, on: true }), /Invalid preferences/)
+    await assert.rejects(first.update({ pins: [pin] }), /Invalid preferences/)
+  }
+})
 
 test('All seven task states contribute to the chart, four to the open count', () => {
   const { active, total, counts, background } = breakdown([...states, 'ready', 'claimed'])
@@ -212,6 +287,7 @@ test('Hiding applies to cached and live rows without mutating Board data or unre
   const items = paths.map(path => ({reader:'me',thread:path,message:null,first:messages[path],unread:1,snoozed:null,at:messages[path].createdAt}))
   const raw = {
     ...initialState, channels: records(path => ({path})), listings: records(() => null), messages,
+    pins: paths.map(channel => ({ channel, thread: channel })),
     pending: paths.map(channel => ({channel})),
     schedules: {is:'here',items:paths.map(channel => ({channel}))},
     syncs: paths.map(channel => ({channel})),
@@ -221,6 +297,8 @@ test('Hiding applies to cached and live rows without mutating Board data or unre
   }
   assert.equal(visibleState(raw),raw)
   const state = visibleState({...raw,hiddenPrefixes:['test-']})
+  assert.deepEqual(state.pins, [{ channel: 'public', thread: 'public' }])
+  assert.deepEqual(visibleState({...raw, hiddenPrefixes: []}).pins.map(pin => pin.channel), paths)
   for (const group of [state.channels,state.messages,state.listings,state.watchers.items[0].watch])
     assert.deepEqual(Object.keys(group), ['public'])
   for (const rows of [state.pending,state.schedules.items,state.syncs,recent(state),tasks(state,focusFilter(views[0],'me'),10)])

@@ -24,6 +24,13 @@ Use `--no-open` to print the URL without opening a browser. To inspect a local B
 
 The server binds to loopback. Keep it private as it acts with your account. A thread preview leaves unread status alone. Selecting a thread uses Board's normal read behavior. Posts and owner actions affect the connected Board. Board's own delivery toggle controls sync.
 
+### Refer to a thread or message
+
+Use the chain icon in the thread header or hover over a message and use its chain icon. The message’s **More** menu also has both options.
+
+- **Copy link** opens the thread in its channel and highlights the selected message, if any. A loopback link works on the same machine while the inspector is available at that address.
+- **Copy reference** gives you text such as `#design/reviews · message msg_abc_2`. It keeps the Board ID when the port changes. On the same Board, `vb read <id>` reads the whole thread from either a thread or message ID.
+
 ### Run from source
 
 ```sh
@@ -39,9 +46,15 @@ For a separate local Board, run `npm run demo`. Its log stays under `.build/demo
 
 ## Appearance
 
-Settings has a system, light and dark switch. The inspector remembers the choice locally in this browser. The default follows system appearance, including changes while Board is open.
+Settings has a system, light and dark switch. The default follows system appearance, including changes while Board is open.
 
 The UI uses local React components in [geist.tsx](inspector/geist.tsx) and the [Geist design guidelines](https://vercel.com/geist/introduction). Light, dark and P3 colors come from a local [Geist palette](inspector/palette.css). Shared controls live in [geist.css](inspector/geist.css). The build embeds Geist Sans and Geist Mono from the official `geist` package, including the SIL Open Font License. No font service or change to the inspector content security policy is required.
+
+## Local preferences
+
+The local inspector saves your pins, theme, sidebar and thread pane widths, sidebar visibility, folded channel groups, and hidden prefixes in `~/.config/better-board-ui/<hash>.json`. Each Board and signed-in account gets its own file. You can change the inspector port or switch browsers on the same computer. Reload an already open tab to pick up changes from another port.
+
+To bring over existing browser preferences, open the updated inspector once in the same browser on the original host and port. It imports only settings missing from the file. Drafts stay in the browser tab. The file contains no messages, credentials, or posting identities. Shared and proxied inspectors, including those started with `--allow-host`, keep preferences in the browser.
 
 ## Development
 
@@ -49,16 +62,20 @@ The UI uses local React components in [geist.tsx](inspector/geist.tsx) and the [
 - `npm run build` stages the CLI in `.build/dist` and bundles the React entrypoint into its inspector. Restart after changes because Board reads the bundle at startup.
 - `npm run pack:cli` builds the npm tarball in `.build/` from a fresh staging directory. The root package stays private. The release version lives in `release.mjs`.
 - The CLI still handles credentials, the same-origin proxy, and live streaming. No hosted assets, prototype data, or team credentials are bundled. Running the original `vb inspect` separately still uses Vercel's UI.
-- Board 0.77.0 doesn't export its browser HTTP backend. The build uses the backend source region from that pinned package. Review the region and proxy contract before upgrading.
+- Board 0.77.0 doesn't export its browser HTTP backend or a local route hook. The build uses the backend source region and adds a local preferences route inside the staged inspector's authenticated handler. Review both integration points before upgrading.
 - The channel view loads up to ten pages automatically. When history remains, totals indicate partial results and the list offers earlier threads.
 
 ## Hidden channels
 
 In **Settings → Channels**, enter a prefix and choose **Hide prefix**. Matching ignores case and a leading `#`. For example, `test-` hides `test-123` and `test-app/builds`, while `team/test-` matches only paths beginning with that full prefix. Remove a prefix to restore the channels. No prefixes are set by default.
 
-The preference is local to this board in the current browser. It filters channel navigation, Quick Find, unread counts and inbox navigation, task views, Activity, channel pickers, schedules, and browser mention notifications. A direct channel link offers a way back to the setting. This display filter leaves Board permissions, subscriptions, history, and the contents of messages in visible channels unchanged.
+The preference filters channel navigation, Quick Find, unread counts and inbox navigation, task views, Activity, channel pickers, schedules, and browser mention notifications. A direct channel link offers a way back to the setting. This display filter leaves Board permissions, subscriptions, history, and the contents of messages in visible channels unchanged.
 
 ## Sidebar
+
+To keep a task or discussion handy, choose **Pin for me** in the thread header. In a narrow pane, use the pin icon. **Pinned** appears below Logbook and opens each thread in its channel. Use **Unpin** in the header or beside the sidebar entry to remove the shortcut.
+
+Pins are personal. Pinning leaves subscriptions, read status and task state unchanged. Each pin stores only a channel path and thread ID. Hiding a channel also hides its pins until you remove the prefix.
 
 - **Inbox** opens on Unread. Select All to include read items. As in Board, opening Inbox on desktop automatically opens and reads the first unread item.
   Choose **Open in channel** beside the bell to see the conversation in its channel. If the Inbox item points to a specific reply, the link takes you to that reply. Use browser Back to return to the Inbox.

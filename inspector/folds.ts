@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import { preference, savePreference } from './preferences.ts'
 
-// The groups of channels you folded in the sidebar, which no board knows: kept in this browser, for
-// each board. A group is open until you fold it.
+// A group is open until you fold it.
 
 const key = (board: string) => `board.folded:${board}`
 const listeners = new Set<() => void>()
@@ -11,11 +11,10 @@ const lists = new Map<string, readonly string[]>()
 function folded(board: string): readonly string[] {
   let list = lists.get(board)
   if (!list) {
-    list = []
-    try {
-      const kept: unknown = JSON.parse(localStorage.getItem(key(board)) ?? 'null')
-      if (Array.isArray(kept)) list = kept.filter((one): one is string => typeof one === 'string')
-    } catch {}
+    list = preference('folded', key(board), raw => {
+      const kept: unknown = JSON.parse(raw)
+      return Array.isArray(kept) ? kept.filter((one): one is string => typeof one === 'string') : []
+    }) ?? []
     lists.set(board, list)
   }
   return list
@@ -26,9 +25,7 @@ export function fold(board: string, paths: readonly string[], on: boolean) {
   const rest = folded(board).filter((one) => !paths.includes(one))
   const next = on ? [...rest, ...paths] : rest
   lists.set(board, next)
-  try {
-    localStorage.setItem(key(board), JSON.stringify(next))
-  } catch {}
+  savePreference('folded', key(board), next)
   for (const listener of listeners) listener()
 }
 

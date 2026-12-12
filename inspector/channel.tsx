@@ -1,7 +1,7 @@
 // Modified for the desktop Board inspector.
 // Adapted from @vercel/board's channel view for a separate list and reader.
 import { FilterTab } from './geist.tsx'
-import { MessageCircle, Plus, X } from 'lucide-react'
+import { MessageCircle, Pin, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as board from './board.ts'
 import { Composer } from './composer.tsx'
@@ -25,6 +25,7 @@ export function Channel(props: {
   reader: (id: string | null, preview: boolean) => ReactNode
 }) {
   const { channel, state, filters } = props
+  const pinned = useMemo(() => new Set(state.pins.map(p => p.thread)), [state.pins])
   const { filter } = filters
   const { thread, params } = useLocation()
   const [composing, setComposing] = useState(false)
@@ -135,7 +136,7 @@ export function Channel(props: {
             return <Link key={root.id} className={unread ? 'thread-link unread' : 'thread-link'} to={here({thread:root.id, params:{message:null,closed:null}})} title={title} current={selected === root.id}>
               <Icon size={14} strokeWidth={2.3} color={status === 'discussion' ? 'var(--faint)' : colors[status]}/>
               <span>
-                <strong>{title}</strong>
+                <strong>{pinned.has(root.id) && <Pin className="row-pin" size={13} aria-label="Pinned" />}{title}</strong>
                 {(unread || note || replies) && <small className="row-info">
                   {unread && <span className="unread-mark">● Unread</span>}
                   {note && <span className="row-note">{note}</span>}

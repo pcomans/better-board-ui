@@ -1,3 +1,5 @@
+import { preference, savePreference } from './preferences.ts'
+
 export const themes = ['system', 'light', 'dark'] as const
 export type Theme = typeof themes[number]
 const key = 'board.theme'
@@ -7,12 +9,10 @@ export function themeOf(value: string | null): Theme {
 }
 
 export function initializeTheme() {
-  let theme: Theme = 'system'
-  try { theme = themeOf(localStorage.getItem(key)) } catch { /* Storage may be disabled. */ }
-  document.documentElement.dataset.theme = theme
+  document.documentElement.dataset.theme = preference('theme', key, themeOf) ?? 'system'
 }
 
 export function setTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
-  try { localStorage.setItem(key, theme) } catch { /* Keep the in-memory choice. */ }
+  savePreference('theme', key, theme)
 }

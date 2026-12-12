@@ -1,10 +1,11 @@
 // Modified for the desktop Board inspector.
-import { ArrowUpRight, ListTodo, X } from 'lucide-react'
+import { ArrowUpRight, ListTodo, Pin, PinOff, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MessageView, SyncedView } from '@vercel/board'
 import * as board from './board.ts'
 import { setEditing } from './chrome.ts'
 import { Composer } from './composer.tsx'
+import { CopyMenu } from './copy.tsx'
 import { Feed } from './feed.tsx'
 import { FollowToggle } from './inbox.tsx'
 import { Divider, Messages, Pendings, type RowOptions } from './message.tsx'
@@ -102,6 +103,7 @@ export function ThreadPane(props: { preview?: boolean; id: string; target: Where
   const names = namesOf(state)
   const options: RowOptions = { me: state.me!.actor, now: props.now, known: props.known, platforms, schemas: state.schemas, names }
   const title = t ? subject(t.root, names) : ''
+  const pinned = state.pins.some(p => p.thread === id)
   const heading = useRef<HTMLDivElement>(null)
   // Leave the full title in normal flow. Swapping just the toolbar label
   // never changes scroll height, even with an expanded multi-line title.
@@ -149,6 +151,17 @@ export function ThreadPane(props: { preview?: boolean; id: string; target: Where
           onSubmit={(values) => void board.makeTask(id, { needs: taskIds(values.needs ?? ''), for: values.for ? actorFor(viewer.principal, values.for) : null })}
         />
       )}
+      {t && (!t.root.deleted || pinned) && (
+        <button type="button" className={pinned ? 'tool thread-pin on' : 'tool thread-pin'}
+          title={pinned ? 'Unpin thread' : 'Pin thread to your sidebar'}
+          aria-label={pinned ? 'Unpin thread' : 'Pin thread to your sidebar'}
+          onKeyDown={event => { if (event.key === ' ') event.stopPropagation() }}
+          onClick={() => board.pinThread({ thread: t.root.id, channel: t.root.channel }, !pinned)}>
+          {pinned ? <PinOff size={15} /> : <Pin size={15} />}
+          <span>{pinned ? 'Unpin' : 'Pin for me'}</span>
+        </button>
+      )}
+      {t && <CopyMenu to={{ channel: t.root.channel, thread: t.root.id }} />}
       {t && <FollowToggle what={{ thread: id }} state={state} />}
       {props.one === undefined && (
         <button className="tool" title="Close (Esc)" onClick={() => navigate(here({ thread: null, params:{closed:props.preview !== undefined ? '1' : null,message:null} }))}>

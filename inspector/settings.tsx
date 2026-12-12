@@ -61,7 +61,7 @@ function HiddenChannels({ prefixes }: { prefixes: readonly string[] }) {
   const count = (n: number) => n === 1 ? '1 channel' : n + ' channels'
   return <section className="channel-preferences">
     <h2>Hide channels by prefix</h2>
-    <p>Hide matching channels across Board in this browser, including Inbox, search and notifications. Your follows and unread status stay intact.</p>
+    <p>Hide matching channels across Board, including Inbox, search and notifications. Your follows and unread status stay intact.</p>
     <form onSubmit={event => {
       event.preventDefault()
       if (!prefix || duplicate) return

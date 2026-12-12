@@ -1,6 +1,6 @@
 // Modified for the desktop Board inspector.
 import { Badge } from './geist.tsx'
-import { BookCheck, ChevronDown, ChevronRight, CircleDot, CirclePause, Inbox, Lock, PanelLeftClose, Plus, Search, Settings } from 'lucide-react'
+import { BookCheck, ChevronDown, ChevronRight, CircleDot, CirclePause, Inbox, Lock, PanelLeftClose, Pin, PinOff, Plus, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as board from './board.ts'
 import { toast } from './chrome.ts'
@@ -11,9 +11,28 @@ import { Avatar } from './message.tsx'
 import { SlackMark, slackOf } from './mirror.tsx'
 import { inboxAt, Link, navigate, useLocation, useNow, type Page, type Route } from './nav.tsx'
 import { groupsOver, held, nest, type Group } from './nest.ts'
-import { mirrorOf, tasks, unreadIn, type State } from './store.ts'
+import { mirrorOf, namesOf, shown, tasks, unreadIn, type State, type ThreadPin } from './store.ts'
 import { ContextMenuArea, MenuItem } from './ui.tsx'
-import { boardWords, shownName } from './words.ts'
+import { boardWords, shownName, subject } from './words.ts'
+
+function PinnedRow({ pin, state, current }: { pin: ThreadPin; state: State; current: boolean }) {
+  const root = shown(state, pin.thread)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!root) void board.pinRoot(pin).catch(() => setFailed(true))
+  }, [pin, !!root])
+  const title = root ? subject(root, namesOf(state)) : failed ? 'Thread unavailable' : 'Loading…'
+  const unpin = 'Unpin ' + title
+  return <div className="item pinned-row" data-current={current || undefined}>
+    <Link to={pin} className="pinned-link" current={current} title={title + ' · #' + pin.channel}>
+      <Pin size={14} aria-hidden="true" />
+      <span className="name">{title}<small>#{pin.channel}</small></span>
+    </Link>
+    <button className="tool" title={unpin} aria-label={unpin}
+      onKeyDown={event => { if (event.key === ' ') event.stopPropagation() }}
+      onClick={() => board.pinThread(pin, false)}><PinOff size={14} /></button>
+  </div>
+}
 
 // --- sidebar -------------------------------------------------------------------------
 
@@ -37,7 +56,9 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
   }, [active, activeInFollowing, Boolean(active && state.channels[active])])
   // How many of the items that reached you in a channel are unread, and nothing else: a number beside a channel is what waits there, never how much it holds.
   const waits = (path: string) => unread.channels.get(path) ?? 0
-  const { params } = useLocation()
+  const { params, thread } = useLocation()
+  const pins = state.pins.filter(pin => Object.hasOwn(state.channels, pin.channel))
+  const pinsShut = folded.includes('@pins')
   const me = state.me!
   const activeView = current.view === 'tasks' ? focusAt(params, me.principal) : undefined
   const needs = useMemo(() => tasks(state, focusFilter(views[0], me.principal), Date.now()).length,
@@ -192,6 +213,19 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
         ))}
       </nav>
       <div className="channel-nav" ref={channels}>
+        {pins.length > 0 && <div className="pinned-threads">
+          <section className="group" aria-label="Pinned threads">
+            <h2>
+              <button className="group-name" aria-expanded={!pinsShut} onClick={() => fold(here, ['@pins'], !pinsShut)}>
+                <span className="name">Pinned</span>
+                {pinsShut ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              </button>
+              {pinsShut && <span className="count">{pins.length}</span>}
+            </h2>
+            {!pinsShut && pins.map(pin => <PinnedRow key={pin.thread} pin={pin} state={state}
+              current={active === pin.channel && thread === pin.thread} />)}
+          </section>
+        </div>}
         {followed.length > 0 && <div className="following">{group({
           path: '@followed', label: 'Following', channel: false,
           groups: followed.map(path => ({ path, label: path, channel: true, groups: [] })),

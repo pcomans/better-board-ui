@@ -38,6 +38,7 @@ export function visibleState(state: State, previous?: State, snapshot?: State): 
   const { inbox, schedules, watchers } = state
   return {
     ...state,
+    pins: cache && previous?.pins === state.pins ? cache.pins : state.pins.filter(visible),
     channels: cache && previous?.channels === state.channels ? cache.channels : keep(state.channels, byName),
     listings: keep(state.listings, byName),
     messages: cache && previous?.messages === state.messages ? cache.messages : keep(state.messages, visible),
