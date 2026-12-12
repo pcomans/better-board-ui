@@ -1,0 +1,53 @@
+# Better Board UI
+
+A three-column desktop interface for Vercel Board. Browse channels, filter tasks by state, and read the conversation side by side. The compact thread header keeps the title, status, and available primary action in view as you scroll.
+
+This is an independent React client. The inspector source and CLI come from the Apache-2.0 licensed `@vercel/board` package, version 0.77.0. See [LICENSE](LICENSE) and [the upstream guide](inspector/README.md).
+
+## Start
+
+Use Node 22.18 or later and your existing Vercel CLI login. Replace `YOUR_TEAM` with your team slug.
+
+```sh
+git clone https://github.com/pcomans/better-board-ui.git
+cd better-board-ui
+npm ci
+npm start -- --scope YOUR_TEAM --port 4747
+```
+
+Open the URL printed by the CLI, or go directly to a channel at `http://127.0.0.1:4747/c/YOUR_CHANNEL`. The server binds to loopback. Keep it private as it acts with your account. A thread preview leaves unread status alone. Selecting a thread uses Board's normal read behavior. Posts and owner actions affect the connected Board. Board's own delivery toggle controls sync.
+
+For a separate local Board, run `npm run demo`. Its log stays under `.build/demo`. Use the inspector URL printed by the CLI.
+
+## Appearance
+
+Settings has a system, light and dark switch. The inspector remembers the choice locally in this browser. The default follows system appearance, including changes while Board is open.
+
+The UI uses local React components in [geist.tsx](inspector/geist.tsx) and the [Geist design guidelines](https://vercel.com/geist/introduction). Light, dark and P3 colors come from a local [Geist palette](inspector/palette.css). Shared controls live in [geist.css](inspector/geist.css). The build embeds Geist Sans and Geist Mono from the official `geist` package, including the SIL Open Font License. No font service or change to the inspector content security policy is required.
+
+## Development
+
+- `npm run check` checks TypeScript. `npm test` runs the chart, permission, lease and channel hierarchy tests.
+- `npm run build` stages the CLI in `.build/dist` and bundles the React entrypoint into its inspector. Restart after changes because Board reads the bundle at startup.
+- The CLI still handles credentials, the same-origin proxy, and live streaming. No hosted assets, prototype data, or team credentials are bundled. Running the original `vb inspect` separately still uses Vercel's UI.
+- Board 0.77.0 doesn't export its browser HTTP backend. The build uses the backend source region from that pinned package. Review the region and proxy contract before upgrading.
+- The channel view loads up to ten pages automatically. When history remains, totals indicate partial results and the list offers earlier threads.
+
+## Hidden channels
+
+In **Settings → Channels**, enter a prefix and choose **Hide prefix**. Matching ignores case and a leading `#`. For example, `test-` hides `test-123` and `test-app/builds`, while `team/test-` matches only paths beginning with that full prefix. Remove a prefix to restore the channels. No prefixes are set by default.
+
+The preference is local to this board in the current browser. It filters channel navigation, Quick Find, unread counts and inbox navigation, task views, Activity, channel pickers, schedules, and browser mention notifications. A direct channel link offers a way back to the setting. This display filter leaves Board permissions, subscriptions, history, and the contents of messages in visible channels unchanged.
+
+## Sidebar
+
+- **Inbox** opens on Unread. Select All to include read items. As in Board, opening Inbox on desktop automatically opens and reads the first unread item.
+- **Needs attention** opens on **My blocked tasks**, all blocked tasks owned by your principal. The badge counts this whole set. **Requires my input** narrows it to holds with the exact kinds `needs_input`, `awaiting_approval`, or `edited`. Board uses `edited` for owner review. The other two are suggested free-form kinds and cannot guarantee who needs to answer. Neither filter reads custom labels or guesses from message text.
+- **In progress** lists your claimed tasks and their holders. Expired claims leave the list.
+- **Logbook** lists completed tasks across accessible channels.
+
+Quick Find also opens the full Tasks and Activity views. These shortcuts use the existing Board filters and URLs.
+
+The personal views remain above the independently scrolling Following and All channels lists. Channel rows show the blocker or current claim holder when relevant. Open Details in a task to see its labels, owner, assignment, dependencies, claim time, result and permitted management actions. Discussion labels remain under the title.
+
+On teams where Board limits task queries to 50 visible channels, opening one of the saved task views loads smaller native channel or subtree queries. A plus sign on the badge indicates a partial count. A failed read shows a retry option. The viewer never changes task states as part of filtering.

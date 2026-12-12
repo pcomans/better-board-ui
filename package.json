@@ -1,0 +1,28 @@
+{
+  "name": "board-inspector",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && node .build/dist/cli.mjs inspect --no-open",
+    "check": "tsc --noEmit",
+    "demo": "npm run build && node .build/dist/cli.mjs serve --dir .build/demo --no-open --port 4851",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@ui-sdk/react": "0.1.0-beta.23",
+    "@vercel/board": "0.77.0",
+    "esbuild": "0.28.2",
+    "geist": "1.10.0",
+    "lucide-react": "1.91.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-breaks": "4.0.0",
+    "remark-gfm": "4.0.1",
+    "typescript": "7.0.2"
+  }
+}

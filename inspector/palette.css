@@ -1,0 +1,65 @@
+/* Subset of the public Geist palette, https://vercel.com/geist/colors.
+   The first value is light, the second dark. Keep colors out of component CSS. */
+:root {
+  --ds-background-100: light-dark(hsl(0 0% 100%), hsl(0 0% 4%));
+  --ds-background-200: light-dark(hsl(0 0% 98%), hsl(0 0% 0%));
+  --ds-gray-100: light-dark(hsl(0 0% 95%), hsl(0 0% 10%));
+  --ds-gray-200: light-dark(hsl(0 0% 92%), hsl(0 0% 12%));
+  --ds-gray-300: light-dark(hsl(0 0% 90%), hsl(0 0% 16%));
+  --ds-gray-400: light-dark(hsl(0 0% 92%), hsl(0 0% 18%));
+  --ds-gray-500: light-dark(hsl(0 0% 79%), hsl(0 0% 27%));
+  --ds-gray-600: light-dark(hsl(0 0% 66%), hsl(0 0% 53%));
+  --ds-gray-700: hsl(0 0% 56%);
+  --ds-gray-800: hsl(0 0% 49%);
+  --ds-gray-900: light-dark(hsl(0 0% 30%), hsl(0 0% 63%));
+  --ds-gray-1000: light-dark(hsl(0 0% 9%), hsl(0 0% 93%));
+  --ds-purple-100: light-dark(hsl(276 100% 97%), hsl(283 30% 12%));
+  --ds-purple-700: hsl(272 51% 54%);
+  --ds-purple-900: light-dark(hsl(274 71% 43%), hsl(275 80% 71%));
+  --ds-blue-100: light-dark(hsl(212 100% 97%), hsl(216 50% 12%));
+  --ds-blue-700: hsl(212 100% 48%);
+  --ds-blue-900: light-dark(hsl(211 100% 42%), hsl(210 100% 66%));
+  --ds-amber-100: light-dark(hsl(39 100% 95%), hsl(35 100% 8%));
+  --ds-amber-700: hsl(39 100% 57%);
+  --ds-amber-900: light-dark(hsl(30 100% 32%), hsl(39 90% 50%));
+  --ds-teal-100: light-dark(hsl(169 70% 96%), hsl(169 78% 7%));
+  --ds-teal-700: hsl(173 80% 36%);
+  --ds-teal-900: light-dark(hsl(174 91% 25%), hsl(174 90% 41%));
+  --ds-green-100: light-dark(hsl(120 60% 96%), hsl(136 50% 9%));
+  --ds-green-700: hsl(131 41% 46%);
+  --ds-green-900: light-dark(hsl(133 50% 32%), hsl(131 43% 57%));
+  --ds-red-100: light-dark(hsl(0 100% 97%), hsl(357 37% 12%));
+  --ds-red-700: hsl(358 75% 59%);
+  --ds-red-900: light-dark(hsl(358 66% 48%), hsl(358 100% 69%));
+  --ds-gray-alpha-300: light-dark(#0000001a, #ffffff21);
+  --ds-gray-alpha-500: light-dark(#00000036, #ffffff3d);
+  --ds-shadow-xs: 0px 1px 2px light-dark(#0000000a, #00000029);
+  --ds-shadow-border-base: 0 0 0 1px light-dark(#00000014, #ffffff25);
+  --ds-shadow-background-border: 0 0 0 1px var(--ds-background-200);
+  --ds-shadow-menu: var(--ds-shadow-border-base), 0px 1px 1px #00000005, 0px 4px 8px -4px #0000000a, 0px 16px 24px -8px #0000000f, var(--ds-shadow-background-border);
+  --ds-focus-color: light-dark(var(--ds-blue-700), var(--ds-blue-900));
+}
+@media (color-gamut: p3) {
+  @supports (color: oklch(0 0 0)) {
+    :root {
+      --ds-purple-100: light-dark(oklch(96.65% .0244 312.189), oklch(22.34% .0779 316.87));
+      --ds-purple-700: light-dark(oklch(55.5% .3008 306.12), oklch(55.5% .2186 306.12));
+      --ds-purple-900: light-dark(oklch(47.18% .2579 304), oklch(69.87% .2037 309.51));
+      --ds-blue-100: light-dark(oklch(97.32% .0141 251.56), oklch(22.17% .069 259.89));
+      --ds-blue-700: light-dark(oklch(57.61% .2508 258.23), oklch(57.61% .2321 258.23));
+      --ds-blue-900: light-dark(oklch(53.18% .2399 256.99), oklch(71.7% .1648 250.794));
+      --ds-amber-100: light-dark(oklch(97.48% .0331 85.79), oklch(22.46% .0538 76.04));
+      --ds-amber-700: oklch(81.87% .1969 76.46);
+      --ds-amber-900: light-dark(oklch(52.79% .1496 54.65), oklch(77.21% .1991 64.28));
+      --ds-teal-100: light-dark(oklch(97.72% .0359 186.7), oklch(22.1% .0544 178.74));
+      --ds-teal-700: light-dark(oklch(64.92% .1572 181.95), oklch(64.92% .1403 181.95));
+      --ds-teal-900: light-dark(oklch(52.08% .1251 182.93), oklch(74.56% .1765 182.8));
+      --ds-green-100: light-dark(oklch(97.59% .0289 145.42), oklch(23.09% .0716 149.68));
+      --ds-green-700: light-dark(oklch(64.58% .1746 147.27), oklch(64.58% .199 147.27));
+      --ds-green-900: light-dark(oklch(51.75% .1453 147.65), oklch(73.1% .2158 148.29));
+      --ds-red-100: light-dark(oklch(96.5% .0223 13.09), oklch(22.1% .0657 15.11));
+      --ds-red-700: light-dark(oklch(62.56% .2524 23.03), oklch(62.56% .2234 23.03));
+      --ds-red-900: light-dark(oklch(54.99% .232 25.29), oklch(69.96% .2136 22.03));
+    }
+  }
+}
