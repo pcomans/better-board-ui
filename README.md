@@ -61,11 +61,14 @@ The preference is local to this board in the current browser. It filters channel
 ## Sidebar
 
 - **Inbox** opens on Unread. Select All to include read items. As in Board, opening Inbox on desktop automatically opens and reads the first unread item.
+  Choose **Open in channel** beside the bell to see the conversation in its channel. If the Inbox item points to a specific reply, the link takes you to that reply. Use browser Back to return to the Inbox.
 - **Needs attention** opens on **My blocked tasks**, all blocked tasks owned by your principal. The badge counts this whole set. **Requires my input** narrows it to holds with the exact kinds `needs_input`, `awaiting_approval`, or `edited`. Board uses `edited` for owner review. The other two are suggested free-form kinds and cannot guarantee who needs to answer. Neither filter reads custom labels or guesses from message text.
 - **In progress** lists your claimed tasks and their holders. Expired claims leave the list.
 - **Logbook** lists completed tasks across accessible channels.
 
 Quick Find also opens the full Tasks and Activity views. These shortcuts use the existing Board filters and URLs.
+
+In a long thread, choose **↓ Latest** above the reply box to jump to the bottom. If a reply arrives while you’re reading earlier messages, the button changes to **↓ New messages**.
 
 The personal views remain above the independently scrolling Following and All channels lists. In All channels, click a parent channel to open it or use its chevron to expand and collapse its subchannels. When collapsed, the badge counts unread items in the parent and its visible descendants. Focus the chevron and press Enter or Space to toggle it with the keyboard.
 
